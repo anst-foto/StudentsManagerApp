@@ -1,4 +1,4 @@
-﻿namespace StudentsManagerApp.DesktopApp.Models;
+﻿namespace StudentsManagerApp.Models;
 
 public class Student
 {

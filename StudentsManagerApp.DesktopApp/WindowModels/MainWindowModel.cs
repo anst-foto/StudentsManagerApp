@@ -1,11 +1,15 @@
 ﻿using System.Collections.ObjectModel;
+using System.Windows;
 using System.Windows.Input;
-using StudentsManagerApp.DesktopApp.Models;
+using StudentsManagerApp.BLL;
+using StudentsManagerApp.Models;
 
 namespace StudentsManagerApp.DesktopApp.WindowModels;
 
 public class MainWindowModel : WindowModelBase
 {
+    private readonly Service _service;
+    
     private int? _id;
     public int? Id
     {
@@ -65,4 +69,112 @@ public class MainWindowModel : WindowModelBase
     public ICommand CommandDelete { get; }
     public ICommand CommandClear { get; }
     public ICommand CommandSearch { get; }
+    public ICommand CommandClearSearch { get; }
+
+    public MainWindowModel()
+    {
+        _service = new Service();
+        
+        CommandClear = new LambdaCommand(
+            execute:_ => Clear(),
+            canExecute: _ => !string.IsNullOrWhiteSpace(LastName) || 
+                             !string.IsNullOrWhiteSpace(FirstName) ||
+                             !string.IsNullOrWhiteSpace(Faculty));
+        CommandLoad = new LambdaCommand(_ => Load());
+        CommandSearch = new LambdaCommand(
+            execute:_ => Search(),
+            canExecute: _ => !string.IsNullOrWhiteSpace(SearchText));
+        CommandClearSearch = new LambdaCommand(
+            execute: _ =>
+            {
+                SearchText = null;
+                Load();
+            },
+            canExecute: _ => !string.IsNullOrWhiteSpace(SearchText));
+        CommandSave = new LambdaCommand(
+            execute:_ => Save(),
+            canExecute: _ => !string.IsNullOrWhiteSpace(LastName) && 
+                             !string.IsNullOrWhiteSpace(FirstName) && 
+                             !string.IsNullOrWhiteSpace(Faculty));
+        CommandDelete = new LambdaCommand(
+            execute:_ => Delete(),
+            canExecute: _ => SelectedStudent != null);
+    }
+
+    private void Clear()
+    {
+        SelectedStudent = null;
+        
+        LastName = null;
+        FirstName = null;
+        Faculty = null;
+        Id = null;
+    }
+
+    private void Load()
+    {
+        Students.Clear();
+        _service.GetAllStudents().CopyTo(Students);
+    }
+
+    private void Search()
+    {
+        Students.Clear();
+        _service.GetStudentsByName(SearchText!).CopyTo(Students);
+    }
+
+    private void Save()
+    {
+        bool result;
+        string message;
+        
+        if (Id is null)
+        {
+            result = _service.AddStudent(new Student()
+            {
+                LastName = LastName!,
+                FirstName = FirstName!,
+                Faculty = Faculty!
+            });
+            
+            message = result 
+                ? "Студент добавлен" 
+                : "Ошибка добавления";
+        }
+        else
+        {
+            result = _service.UpdateStudent(new Student()
+            {
+                Id = Id!.Value,
+                LastName = LastName!,
+                FirstName = FirstName!,
+                Faculty = Faculty!
+            });
+            message = result 
+                ? "Студент изменен" 
+                : "Ошибка изменения";
+        }
+        
+        MessageBox.Show(message, 
+            "Результат", 
+            MessageBoxButton.OK, 
+            result ? MessageBoxImage.Information : MessageBoxImage.Error);
+        
+        Clear();
+        Load();
+    }
+
+    private void Delete()
+    {
+        var result = _service.DeleteStudent(SelectedStudent);
+        var message = result ? "Студент удален" : "Ошибка удаления";
+        
+        MessageBox.Show(message, 
+            "Результат", 
+            MessageBoxButton.OK, 
+            result ? MessageBoxImage.Information : MessageBoxImage.Error);
+        
+        Clear();
+        Load();
+    }
 }

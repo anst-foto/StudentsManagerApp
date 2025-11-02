@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="clr-namespace:StudentsManagerApp.DesktopApp.WindowModels"
         xmlns:c="clr-namespace:StudentsManagerApp.DesktopApp.Components"
-        xmlns:m="clr-namespace:StudentsManagerApp.DesktopApp.Models"
+        xmlns:m="clr-namespace:StudentsManagerApp.Models;assembly=StudentsManagerApp.Models"
         
         Title="MainWindow"
         
@@ -46,6 +46,8 @@
                               Width="350"/>
             <Button Content="Найти"
                     Command="{Binding Path=CommandSearch}"/>
+            <Button Content="Очистить поиск"
+                    Command="{Binding Path=CommandClearSearch}"/>
         </StackPanel>
         
         <Grid>
